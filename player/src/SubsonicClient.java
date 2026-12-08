@@ -21,13 +21,19 @@ public class SubsonicClient {
     private final String user;
     private final String password;
     private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10)).build();
+            .connectTimeout(Duration.ofSeconds(10))
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .build();
     private final ObjectMapper json = new ObjectMapper();
     private static final SecureRandom RNG = new SecureRandom();
 
     public SubsonicClient(String baseUrl, String user, String password) {
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
-        this.user = user;
+        String url = baseUrl.trim().replaceAll("/+$", "");
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            url = "http://" + url;
+        }
+        this.baseUrl = url;
+        this.user = user.trim();
         this.password = password;
     }
 
@@ -35,10 +41,9 @@ public class SubsonicClient {
         String salt = randomHex(8);
         String token = md5(password + salt);
         return "u=" + enc(user) + "&t=" + token + "&s=" + salt
-                + "&v=1.16.1&c=MyPlayer&f=json";
+                + "&v=1.16.1&c=JavaPlayer&f=json";
     }
 
-    /** Общий вызов REST API. Бросает исключение, если status != ok */
     public JsonNode call(String method, Map<String, String> params) throws Exception {
         StringBuilder q = new StringBuilder(authQuery());
         for (var e : params.entrySet()) {
@@ -46,15 +51,17 @@ public class SubsonicClient {
         }
         URI uri = URI.create(baseUrl + "/rest/" + method + ".view?" + q);
         HttpRequest req = HttpRequest.newBuilder(uri)
-                .timeout(Duration.ofSeconds(20)).GET().build();
+                .timeout(Duration.ofSeconds(15))
+                .GET()
+                .build();
         HttpResponse<String> resp = http.send(req, HttpResponse.BodyHandlers.ofString());
         if (resp.statusCode() != 200) {
-            throw new RuntimeException("HTTP " + resp.statusCode() + ": " + resp.body());
+            throw new RuntimeException("HTTP " + resp.statusCode());
         }
         JsonNode root = json.readTree(resp.body()).path("subsonic-response");
         if (!"ok".equals(root.path("status").asText())) {
             JsonNode err = root.path("error");
-            throw new RuntimeException("Subsonic error " + err.path("code").asText()
+            throw new RuntimeException("API error " + err.path("code").asText()
                     + ": " + err.path("message").asText());
         }
         return root;
@@ -84,7 +91,7 @@ public class SubsonicClient {
                     a.path("id").asText(),
                     a.path("name").asText(),
                     a.path("artist").asText(),
-                    a.path("coverArt").asText()
+                    a.path("coverArt").asText("")
             ));
         }
         return out;
@@ -106,17 +113,17 @@ public class SubsonicClient {
         return out;
     }
 
-    /** Прямой URL аудиопотока — можно скормить MediaPlayer'у */
     public String streamUrl(String songId) {
-        return baseUrl + "/rest/stream.view?" + authQuery() + "&id=" + enc(songId);
+        return baseUrl + "/rest/stream.view?" + authQuery()
+                + "&id=" + enc(songId) + "&format=mp3&maxBitRate=320";
     }
 
-    /** URL обложки — тоже рабочий (можно грузить в Image) */
     public String coverArtUrl(String id) {
-        return baseUrl + "/rest/getCoverArt.view?" + authQuery() + "&id=" + enc(id);
+        if (id == null || id.isBlank()) return null;
+        return baseUrl + "/rest/getCoverArt.view?" + authQuery()
+                + "&id=" + enc(id) + "&size=200";
     }
 
-    /** submission=false -> "now playing", true -> "прослушано" */
     public void scrobble(String songId, boolean submission) {
         try {
             String q = authQuery() + "&id=" + enc(songId) + "&submission=" + submission;
@@ -124,9 +131,7 @@ public class SubsonicClient {
                     URI.create(baseUrl + "/rest/scrobble.view?" + q))
                     .timeout(Duration.ofSeconds(10)).GET().build();
             http.sendAsync(req, HttpResponse.BodyHandlers.discarding());
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        } catch (Exception ignored) {}
     }
 
     private static String md5(String s) {
