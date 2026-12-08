@@ -1,4 +1,4 @@
-import asyncio, win32gui, win32con, win32process, os, sys, shutil, aiohttp, aiofiles, zipfile, ctypes, _thread, threading
+import asyncio, win32gui, win32con, win32process, os, shutil, aiohttp, aiofiles, zipfile, ctypes
 from signal import raise_signal
 from pathlib import Path
 from win32api import GetSystemMetrics
@@ -15,9 +15,9 @@ class WindowsHander:
         await asyncio.sleep(0)
         self.hwnd = win32gui.FindWindow(None, "Montana")
         if self.hwnd:
-            x = (GetSystemMetrics(0) - 800) // 2
-            y = (GetSystemMetrics(1) - 500) // 2
-            win32gui.SetWindowPos(self.hwnd, 0, x, y, 800, 500, win32con.SWP_NOZORDER)
+            x = (GetSystemMetrics(0) - 1120) // 2
+            y = (GetSystemMetrics(1) - 700) // 2
+            win32gui.SetWindowPos(self.hwnd, 0, x, y, 1120, 700, win32con.SWP_NOZORDER)
             return False
         return True
 
@@ -32,7 +32,7 @@ class WindowsHander:
                 self.ffmpeg_path = self.working_path / 'ffmpeg'
 
         if self.ffmpeg_path == None:
-            resault = await self.download_ffmpeg()
+            resault = await self.__download_ffmpeg()
             if not resault:
                 print("err")
                 
@@ -50,7 +50,7 @@ class WindowsHander:
         )
 
 
-    async def download_ffmpeg(self):
+    async def __download_ffmpeg(self):
         print('FFmpeg not found. Attempting to install ...')
         async with aiohttp.ClientSession(headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Accept-Encoding": "gzip, deflate, br"}, connector = aiohttp.TCPConnector(ssl=False)) as session:
             async with session.get("https://www.gyan.dev/ffmpeg/builds/ffmpeg-git-github") as response:
