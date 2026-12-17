@@ -1,4 +1,4 @@
-import { LineEdit, Slider, ListView } from "std-widgets.slint";
+import { Slider, ListView } from "std-widgets.slint";
 
 // ==================================================
 // DATA STRUCTURES
@@ -24,6 +24,7 @@ export struct Album {
 
 component ActionButton inherits Rectangle {
     in property <string> label;
+    in property <image> icon-image;
     in property <bool> active: false;
     in property <bool> accent: false;
     in property <bool> interactive: true;
@@ -41,9 +42,18 @@ component ActionButton inherits Rectangle {
 
     border-radius: 7px;
 
-    Text {
-        x: 8px;
-        width: parent.width - 16px;
+    if root.icon-image.width > 0 : Image {
+        x: root.label == "" ? (parent.width - 16px) / 2 : 11px;
+        y: (parent.height - 16px) / 2;
+        width: 16px;
+        height: 16px;
+        source: root.icon-image;
+        image-fit: contain;
+    }
+
+    if root.label != "" : Text {
+        x: root.icon-image.width > 0 ? 34px : 8px;
+        width: parent.width - (root.icon-image.width > 0 ? 42px : 16px);
         height: parent.height;
 
         text: root.label;
@@ -51,7 +61,7 @@ component ActionButton inherits Rectangle {
         font-size: 12px;
         font-weight: 600;
 
-        horizontal-alignment: center;
+        horizontal-alignment: root.icon-image.width > 0 ? left : center;
         vertical-alignment: center;
     }
 
@@ -237,7 +247,8 @@ component TrackRow inherits Rectangle {
         width: 34px;
         height: 34px;
 
-        label: "▶";
+        label: "";
+        icon-image: @image-url("icons/play.svg");
 
         clicked => {
             root.play-requested();
@@ -266,11 +277,9 @@ component TrackRow inherits Rectangle {
 export component MainWindow inherits Window {
     title: "Montana";
 
-    preferred-width: 1120px;
-    preferred-height: 700px;
-
-    min-width: 800px;
-    min-height: 540px;
+    preferred-width: 1440px;
+    preferred-height: 900px;
+    full-screen: true;
 
     background: #252d38;
 
@@ -290,10 +299,7 @@ export component MainWindow inherits Window {
     // ==================================================
 
     in-out property <string> active-section: "Home";
-    in-out property <string> active-tab: "New Music";
-
     callback section-selected(string);
-    callback tab-selected(string);
     callback playlist-selected(string);
     callback create-playlist-requested();
 
@@ -454,10 +460,10 @@ export component MainWindow inherits Window {
             ActionButton {
                 x: 16px;
                 y: 76px;
-
                 width: 150px;
-
+                height: 31px;
                 label: "Home";
+                icon-image: @image-url("icons/home.svg");
                 active: root.active-section == "Home";
 
                 clicked => {
@@ -466,42 +472,12 @@ export component MainWindow inherits Window {
                 }
             }
 
-            ActionButton {
-                x: 16px;
-                y: 116px;
-
-                width: 150px;
-
-                label: "Explore";
-                active: root.active-section == "Explore";
-
-                clicked => {
-                    root.active-section = "Explore";
-                    root.section-selected("Explore");
-                }
-            }
-
-            ActionButton {
-                x: 16px;
-                y: 156px;
-
-                width: 150px;
-
-                label: "Equaliser";
-                active: root.active-section == "Equaliser";
-
-                clicked => {
-                    root.active-section = "Equaliser";
-                    root.section-selected("Equaliser");
-                }
-            }
-
 
             // Library
 
             Text {
                 x: 18px;
-                y: 210px;
+                y: 122px;
 
                 width: 150px;
                 height: 22px;
@@ -514,12 +490,13 @@ export component MainWindow inherits Window {
 
             ActionButton {
                 x: 16px;
-                y: 238px;
+                y: 144px;
 
                 width: 150px;
                 height: 31px;
 
                 label: "Songs";
+                icon-image: @image-url("icons/music.svg");
                 active: root.active-section == "Songs";
 
                 clicked => {
@@ -530,12 +507,13 @@ export component MainWindow inherits Window {
 
             ActionButton {
                 x: 16px;
-                y: 274px;
+                y: 180px;
 
                 width: 150px;
                 height: 31px;
 
                 label: "Albums";
+                icon-image: @image-url("icons/album.svg");
                 active: root.active-section == "Albums";
 
                 clicked => {
@@ -546,12 +524,13 @@ export component MainWindow inherits Window {
 
             ActionButton {
                 x: 16px;
-                y: 310px;
+                y: 216px;
 
                 width: 150px;
                 height: 31px;
 
                 label: "Artists";
+                icon-image: @image-url("icons/artists.svg");
                 active: root.active-section == "Artists";
 
                 clicked => {
@@ -562,12 +541,13 @@ export component MainWindow inherits Window {
 
             ActionButton {
                 x: 16px;
-                y: 346px;
+                y: 252px;
 
                 width: 150px;
                 height: 31px;
 
                 label: "Favorites";
+                icon-image: @image-url("icons/heart.svg");
                 active: root.active-section == "Favorites";
 
                 clicked => {
@@ -581,7 +561,7 @@ export component MainWindow inherits Window {
 
             Text {
                 x: 18px;
-                y: 397px;
+                y: 302px;
 
                 width: 150px;
                 height: 20px;
@@ -594,12 +574,13 @@ export component MainWindow inherits Window {
 
             ActionButton {
                 x: 16px;
-                y: 424px;
+                y: 326px;
 
                 width: 150px;
                 height: 31px;
 
-                label: "+ Create playlist";
+                label: "Create playlist";
+                icon-image: @image-url("icons/playlist-add.svg");
                 accent: false;
 
                 clicked => {
@@ -609,16 +590,17 @@ export component MainWindow inherits Window {
 
             ListView {
                 x: 16px;
-                y: 463px;
+                y: 363px;
 
                 width: 150px;
-                height: parent.height - 540px;
+                height: parent.height - 440px;
 
                 for playlist in root.playlists: ActionButton {
                     width: 150px;
                     height: 31px;
 
                     label: playlist;
+                    icon-image: @image-url("icons/playlist.svg");
 
                     clicked => {
                         root.active-section = "Playlists";
@@ -658,159 +640,55 @@ export component MainWindow inherits Window {
             clip: true;
 
 
-            // Top tabs
-
-            ActionButton {
-                x: 20px;
-                y: 16px;
-
-                width: 92px;
-
-                label: "New Music";
-                active: root.active-tab == "New Music";
-
-                clicked => {
-                    root.active-tab = "New Music";
-                    root.tab-selected("New Music");
-                }
-            }
-
-            ActionButton {
-                x: 118px;
-                y: 16px;
-
-                width: 72px;
-
-                label: "Friends";
-                active: root.active-tab == "Friends";
-
-                clicked => {
-                    root.active-tab = "Friends";
-                    root.tab-selected("Friends");
-                }
-            }
-
-            ActionButton {
-                x: 196px;
-                y: 16px;
-
-                width: 62px;
-
-                label: "Radio";
-                active: root.active-tab == "Radio";
-
-                clicked => {
-                    root.active-tab = "Radio";
-                    root.tab-selected("Radio");
-                }
-            }
-
-
-            // Search field
-
+            // Search field: square geometry and an exact center point.
             Rectangle {
-                x: parent.width - 252px;
-                y: 17px;
-
-                width: 232px;
-                height: 32px;
-
+                x: (parent.width - 360px) / 2;
+                y: 14px;
+                width: 360px;
+                height: 38px;
                 background: #191919;
                 border-width: 1px;
-                border-color: #543024;
-                border-radius: 15px;
-
-                LineEdit {
-                    x: 10px;
-                    y: 1px;
-
-                    width: parent.width - 20px;
-                    height: parent.height - 2px;
-
-                    text <=> root.search-query;
-                    placeholder-text: "Search...";
-                    font-size: 12px;
-
-                    edited(value) => {
-                        root.search-changed(value);
-                    }
-
-                    accepted(value) => {
-                        root.search-changed(value);
-                    }
-                }
-            }
-
-
-            // Albums heading
-
-            Text {
-                x: 20px;
-                y: 65px;
-
-                width: 250px;
-                height: 28px;
-
-                text: "New Releases";
-                color: #eeeeee;
-                font-size: 17px;
-                font-weight: 700;
-            }
-
-
-            // Album list
-
-            Rectangle {
-                x: 20px;
-                y: 100px;
-
-                width: parent.width - 40px;
-                height: 130px;
-
+                border-color: #343638;
+                border-radius: 0px;
                 clip: true;
-                background: transparent;
 
-                HorizontalLayout {
-                    x: 0px;
-                    y: 0px;
+                TextInput {
+                    x: 12px;
+                    y: 2px;
+                    width: parent.width - 24px;
+                    height: parent.height - 4px;
+                    text <=> root.search-query;
+                    font-size: 12px;
+                    color: #eeeeee;
+                    vertical-alignment: center;
 
-                    width: parent.width;
-                    height: parent.height;
-
-                    spacing: 12px;
-                    alignment: start;
-
-                    if root.albums.length == 0 : Text {
-                        text: "No albums";
-                        color: #777777;
-                        font-size: 12px;
+                    edited => {
+                        root.search-changed(root.search-query);
                     }
-
-                    for album[index] in root.albums: AlbumCard {
-                        album-title: album.title;
-                        artist: album.artist;
-                        cover: album.cover;
-
-                        selected: root.selected-album-index == index;
-
-                        opened => {
-                            root.selected-album-index = index;
-                            root.album-selected(index);
-                        }
+                    accepted => {
+                        root.search-changed(root.search-query);
                     }
+                }
+
+                if root.search-query == "" : Text {
+                    x: 13px;
+                    y: 2px;
+                    width: parent.width - 26px;
+                    height: parent.height - 4px;
+                    text: "Search...";
+                    color: #777777;
+                    font-size: 12px;
+                    vertical-alignment: center;
                 }
             }
 
 
-            // Tracks heading
-
+            // Local MP3 library
             Text {
                 x: 20px;
-                y: 249px;
-
+                y: 75px;
                 width: 180px;
                 height: 27px;
-
                 text: "Tracks";
                 color: #eeeeee;
                 font-size: 17px;
@@ -818,13 +696,12 @@ export component MainWindow inherits Window {
             }
 
             ActionButton {
-                x: parent.width - 113px;
-                y: 247px;
-
-                width: 93px;
+                x: parent.width - 133px;
+                y: 73px;
+                width: 113px;
                 height: 30px;
-
-                label: "+ Add files";
+                label: "Add files";
+                icon-image: @image-url("icons/plus.svg");
 
                 clicked => {
                     root.add-files-requested();
@@ -833,28 +710,23 @@ export component MainWindow inherits Window {
 
 
             // Tracks list
-
             if root.tracks.length == 0 : Text {
                 x: 20px;
-                y: 302px;
-
+                y: 123px;
                 width: parent.width - 40px;
                 height: 50px;
-
-                text: "No tracks loaded";
+                text: "No MP3 files loaded";
                 color: #777777;
                 font-size: 12px;
-
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
 
             if root.tracks.length > 0 : ListView {
                 x: 20px;
-                y: 283px;
-
+                y: 108px;
                 width: parent.width - 40px;
-                height: parent.height - 299px;
+                height: parent.height - 124px;
 
                 for track[index] in root.tracks: TrackRow {
                     width: parent.width;
@@ -1138,7 +1010,8 @@ export component MainWindow inherits Window {
                 width: 27px;
                 height: 27px;
 
-                label: "⇄";
+                label: "";
+                icon-image: @image-url("icons/shuffle.svg");
                 active: root.shuffle-enabled;
 
                 clicked => {
@@ -1157,7 +1030,8 @@ export component MainWindow inherits Window {
                 width: 30px;
                 height: 30px;
 
-                label: "◀";
+                label: "";
+                icon-image: @image-url("icons/previous.svg");
 
                 interactive: root.current-track-title != "";
 
@@ -1176,7 +1050,10 @@ export component MainWindow inherits Window {
                 width: 38px;
                 height: 38px;
 
-                label: root.is-playing ? "Ⅱ" : "▶";
+                label: "";
+                icon-image: root.is-playing
+                    ? @image-url("icons/pause.svg")
+                    : @image-url("icons/play.svg");
                 accent: true;
 
                 interactive: root.current-track-title != "";
@@ -1196,7 +1073,8 @@ export component MainWindow inherits Window {
                 width: 30px;
                 height: 30px;
 
-                label: "▶";
+                label: "";
+                icon-image: @image-url("icons/next.svg");
 
                 interactive: root.current-track-title != "";
 
@@ -1215,7 +1093,8 @@ export component MainWindow inherits Window {
                 width: 27px;
                 height: 27px;
 
-                label: "↻";
+                label: "";
+                icon-image: @image-url("icons/repeat.svg");
                 active: root.repeat-enabled;
 
                 clicked => {
@@ -1292,19 +1171,13 @@ export component MainWindow inherits Window {
 
             // Volume
 
-            Text {
+            Image {
                 x: parent.width - 172px;
-                y: 22px;
-
-                width: 25px;
-                height: 25px;
-
-                text: "◖";
-                color: #aaaaaa;
-                font-size: 17px;
-
-                horizontal-alignment: center;
-                vertical-alignment: center;
+                y: 26px;
+                width: 18px;
+                height: 18px;
+                source: @image-url("icons/volume.svg");
+                image-fit: contain;
             }
 
             Slider {
@@ -1336,7 +1209,8 @@ export component MainWindow inherits Window {
                 width: 23px;
                 height: 25px;
 
-                label: "■";
+                label: "";
+                icon-image: @image-url("icons/stop.svg");
 
                 interactive: root.current-track-title != "";
 
