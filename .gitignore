@@ -1,6 +1,12 @@
+temple/
+.gitignore
 target/
 *.class
 .idea/
 .vscode/
 *.iml
 .DS_Store
+.venv/
+ffmpeg/
+__pycache__/
+data.db
